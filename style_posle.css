@@ -1,0 +1,451 @@
+    :root {
+      --pink: #FADCFE;
+      --aqua: #C7F3F6;
+      --cream: #FEFDF9;
+      --blue: #A4C6E9;
+      --indigo: #838BCC;
+      --lavender: #B8AEE3;
+      --ink: #292B46;
+      --muted: #696B83;
+      --border: #e5e6ef;
+      --surface: #f8f9fa;
+      --shadow: 0 12px 32px rgba(75, 78, 139, .10);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      color: var(--ink);
+      background:
+        radial-gradient(ellipse at 95% 10%, rgba(184, 174, 227, .22), transparent 35%),
+        var(--cream);
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.55;
+    }
+
+    button, input, textarea, select { font: inherit; }
+    button, a { -webkit-tap-highlight-color: transparent; }
+    
+    
+    
+
+    .header {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      background: rgba(255, 255, 255, .94);
+      box-shadow: 0 2px 16px rgba(49, 52, 95, .08);
+      backdrop-filter: blur(12px);
+    }
+
+    .header-inner {
+      width: min(1200px, calc(100% - 40px));
+      min-height: 70px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .logo {
+      color: var(--ink);
+      font-size: 20px;
+      font-weight: 750;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .account {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+/* 
+    .logout {
+      background-color: #8C82D6; /* Тот самый лиловый цвет 
+      color: #ffffff;            
+      border: none;              
+      border-radius: 8px;        
+      padding: 12px 24px;        
+      font-weight: bold;         
+      cursor: pointer;           
+      transition: background-color 0.2s ease; 
+      text-decoration: none;     
+      display: inline-block; 
+    }
+     */
+     .logout {
+      min-height: 48px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px 22px;
+      border: 0;
+      border-radius: 10px;
+      background: var(--indigo);
+      color: #ffffff !important;
+      font: inherit;
+      font-weight: 700;
+      text-align: center;
+      cursor: pointer;
+      transition: background .2s, transform .2s, box-shadow .2s;
+      text-decoration: none;
+    }
+    .logout:hover {
+      background: #7078C2;
+      transform: translateY(-2px);
+      box-shadow: 0 8px 18px lch(41.03% 48.97 294.99 / 0.22);
+    }
+     
+     .logout:active {
+    background-color: #6355B0;
+    }
+
+
+    main {
+      width: min(1200px, calc(100% - 40px));
+      margin: 0 auto;
+      padding: 42px 0 64px;
+    }
+
+    .page-heading { margin-bottom: 24px; }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: clamp(28px, 4vw, 36px);
+      line-height: 1.2;
+      letter-spacing: -.7px;
+    }
+
+    .intro { margin: 0; color: var(--muted); }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 3fr) minmax(320px, 2fr);
+      gap: 24px;
+      align-items: start;
+    }
+
+    .panel {
+      padding: 24px;
+      border: 1px solid rgba(131, 139, 204, .16);
+      border-radius: 14px;
+      background: #fff;
+      box-shadow: var(--shadow);
+    }
+
+    .panel-heading {
+      margin: 0 0 18px;
+      font-size: 21px;
+    }
+
+    textarea {
+      display: block;
+      width: 100%;
+      min-height: 200px;
+      resize: vertical;
+      padding: 14px 15px;
+      border: 1px solid #d9dbea;
+      border-radius: 10px;
+      outline: none;
+      color: var(--ink);
+      background: #fff;
+      transition: border-color .2s, box-shadow .2s;
+    }
+
+    textarea:focus, select:focus {
+      border-color: var(--indigo);
+      box-shadow: 0 0 0 3px rgba(131, 139, 204, .17);
+    }
+
+    textarea::placeholder { color: #989bad; }
+
+    .divider {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 17px 0;
+      color: #8b8da1;
+      font-size: 13px;
+    }
+
+    .divider::before, .divider::after {
+      height: 1px;
+      flex: 1;
+      background: var(--border);
+      content: "";
+    }
+
+    .dropzone {
+      min-height: 100px;
+      display: grid;
+      place-content: center;
+      padding: 16px;
+      border: 1.5px dashed #b9bbd4;
+      border-radius: 11px;
+      background: #fbfaff;
+      text-align: center;
+      cursor: pointer;
+      transition: background .2s, border-color .2s;
+    }
+
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--indigo);
+      background: #f4f2ff;
+    }
+
+    .drop-icon { font-size: 24px; }
+    .drop-main { font-weight: 650; }
+    .drop-hint { color: var(--muted); font-size: 12px; }
+    .file-input { display: none; }
+    .file-name { margin-top: 6px; color: #5d65ac; font-size: 13px; }
+
+    .field-label {
+      display: block;
+      margin: 20px 0 7px;
+      font-size: 14px;
+      font-weight: 650;
+    }
+
+    select {
+      width: 100%;
+      height: 46px;
+      padding: 0 12px;
+      border: 1px solid #d9dbea;
+      border-radius: 9px;
+      outline: none;
+      background: white;
+      color: var(--ink);
+    }
+
+    .primary, .secondary {
+      min-height: 46px;
+      padding: 11px 16px;
+      border: 0;
+      border-radius: 9px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background .2s, transform .2s, opacity .2s;
+    }
+
+    .primary {
+      width: 100%;
+      margin-top: 18px;
+      background: var(--indigo);
+      color: white;
+    }
+
+    .primary:hover:not(:disabled) {
+      background: #7078C2;
+      transform: translateY(-1px);
+    }
+
+    .primary:disabled { cursor: wait; opacity: .8; }
+
+    .result-box {
+      min-height: 250px;
+      padding: 18px;
+      border-left: 4px solid var(--indigo);
+      border-radius: 8px;
+      background: var(--surface);
+      color: #4f5268;
+      overflow-wrap: anywhere;
+    }
+
+    .placeholder {
+      display: grid;
+      min-height: 210px;
+      place-content: center;
+      color: #9294a5;
+      text-align: center;
+    }
+
+    .placeholder-icon { margin-bottom: 8px; font-size: 28px; }
+
+    .result-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .secondary {
+      border: 1px solid var(--border);
+      background: #f2f2f6;
+      color: #494b62;
+    }
+
+    .secondary:disabled { cursor: not-allowed; opacity: .5; }
+
+    .demo-label {
+      display: inline-block;
+      margin-bottom: 10px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: var(--aqua);
+      color: #535b94;
+      font-size: 11px;
+      font-weight: 750;
+    }
+
+    .state-switcher {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 18px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+    }
+
+    .state-switcher button {
+      padding: 7px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: white;
+      color: var(--muted);
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .state-switcher button:hover,
+    .state-switcher button[aria-pressed="true"] {
+      border-color: var(--indigo);
+      background: #f0efff;
+      color: #555da5;
+    }
+
+    .loading-view {
+      display: grid;
+      min-height: 210px;
+      place-content: center;
+      justify-items: center;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .spinner {
+      width: 30px;
+      height: 30px;
+      margin-bottom: 12px;
+      border: 3px solid #e4e3f5;
+      border-top-color: var(--indigo);
+      border-radius: 50%;
+      animation: spin .8s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .history {
+      margin-top: 26px;
+      border: 1px solid rgba(131, 139, 204, .16);
+      border-radius: 12px;
+      background: white;
+      box-shadow: 0 6px 20px rgba(75, 78, 139, .05);
+    }
+
+    .history summary {
+      padding: 17px 20px;
+      cursor: pointer;
+      font-weight: 700;
+    }
+
+    .history-list {
+      margin: 0;
+      padding: 0 20px 14px;
+      list-style: none;
+    }
+
+    .history-list li {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 12px 0;
+      border-top: 1px solid #eeeeF4;
+      font-size: 14px;
+    }
+
+    .history-date { color: var(--muted); white-space: nowrap; }
+
+    .notice {
+      margin: 14px 2px 0;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    @media (max-width: 780px) {
+      .workspace { grid-template-columns: 1fr; }
+      .result-box { min-height: 200px; }
+    }
+
+    @media (max-width: 520px) {
+      .header-inner, main { width: calc(100% - 28px); }
+      .header-inner { min-height: 62px; }
+      .logo { font-size: 17px; }
+      .account { gap: 9px; font-size: 12px; }
+      main { padding-top: 30px; }
+      .panel { padding: 18px; }
+      .account-email { max-width: 145px; overflow: hidden; text-overflow: ellipsis; }
+      .history-list li { font-size: 13px; }
+      .result-actions > button { flex: 1; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: .01ms !important;
+        transition-duration: .01ms !important;
+      }
+    }
+    /* Убираем лишние отступы у элементов внутри результата */
+#resultBox h3 {
+  margin-top: 12px;     /* Отступ сверху */
+  margin-bottom: 4px;   /* Отступ снизу */
+  font-size: 16px;
+  font-weight: 600;
+  color: #2d3748;
+}
+
+#resultBox p {
+  margin-top: 0;
+  margin-bottom: 8px;   /* Делаем отступ между абзацами меньше */
+  line-height: 1.4;     /* Чуть уменьшаем межстрочный интервал */
+}
+
+#resultBox ul {
+  margin-top: 4px;
+  margin-bottom: 8px;
+  padding-left: 20px;
+}
+
+#resultBox li {
+  margin-bottom: 4px;   /* Уменьшаем расстояние между пунктами списка */
+  line-height: 1.4;
+}
+/* Жесткая очистка отступов внутри результата */
+#resultBox > div > * {
+    margin-top: 0 !important;
+    margin-bottom: 8px !important;
+}
+
+#resultBox h3 {
+    margin-top: 15px !important;
+    margin-bottom: 5px !important;
+    font-size: 17px !important;
+}
+
+#resultBox p {
+    margin-bottom: 6px !important;
+    line-height: 1.4 !important;
+}
+
+#resultBox ul {
+    margin-bottom: 8px !important;
+    padding-left: 20px !important;
+}
+
+#resultBox li {
+    margin-bottom: 4px !important;
+}

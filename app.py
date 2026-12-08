@@ -1,0 +1,418 @@
+import hashlib
+import hmac
+import os
+import secrets
+import smtplib
+import sqlite3
+import time
+from gigachat import GigaChat
+from dotenv import load_dotenv
+from contextlib import contextmanager
+from email.message import EmailMessage
+from pathlib import Path
+
+from flask import Flask, jsonify, request, session
+from flask_cors import CORS
+load_dotenv()
+
+# Путь к базе данных рядом с app.py.
+BASE_DIR = Path(__file__).resolve().parent
+DB_PATH = BASE_DIR / "registry.db"
+
+# В production обязательно задайте собственный секрет через переменную окружения.
+SECRET_KEY = os.getenv("SECRET_KEY", "dev-only-change-this-secret")
+CODE_LIFETIME_SECONDS = 10 * 60
+MAX_CODE_ATTEMPTS = 5
+
+app = Flask(__name__)
+app.config.update(
+    SECRET_KEY=SECRET_KEY,
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE="Lax",
+    # Для production на HTTPS установите SESSION_COOKIE_SECURE=1.
+    SESSION_COOKIE_SECURE=os.getenv("SESSION_COOKIE_SECURE", "0") == "1",
+)
+
+# Разрешаем запросы с локального XAMPP. При необходимости добавьте адрес
+# вашего фронтенда в FRONTEND_ORIGINS, разделяя адреса запятыми.
+allowed_origins = [
+    origin.strip()
+    for origin in os.getenv(
+        "FRONTEND_ORIGINS",
+        "http://localhost,http://127.0.0.1,"
+        "http://localhost:8080,http://127.0.0.1:8080",
+    ).split(",")
+    if origin.strip()
+]
+
+CORS(
+    app,
+    supports_credentials=True,
+    origins=[
+        "http://localhost",
+        "http://127.0.0.1",
+        "http://localhost:5500",
+        "http://127.0.0.1:5500",
+        "http://localhost:8080",
+        "http://127.0.0.1:8080"
+    ]
+)
+
+
+@contextmanager
+def get_db():
+    """Открывает соединение с SQLite и гарантированно закрывает его."""
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+
+    try:
+        yield conn
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
+
+
+def init_db():
+    #Создаёт таблицы и добавляет тестовые адреса, если их ещё нет.
+    test_emails = [
+        "samirastas06@gmail.com",
+        "alexsandra2014svz@yandex.ru",
+        "liliiadukreeva@yandex.ru",
+        "arinia1965@gmail.com",
+        "alina.saveleva.29.28@gmail.com",
+        "vika25k9m@gmail.com"
+    ]
+
+    with get_db() as conn:
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS students (
+                email TEXT PRIMARY KEY
+            )
+            """
+        )
+
+        # Коды хранятся в виде хеша, а не открытым текстом.
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS login_codes (
+                email TEXT PRIMARY KEY,
+                code_hash TEXT NOT NULL,
+                expires_at INTEGER NOT NULL,
+                attempts INTEGER NOT NULL DEFAULT 0,
+                created_at INTEGER NOT NULL
+            )
+            """
+        )
+
+        conn.executemany(
+            "INSERT OR IGNORE INTO students (email) VALUES (?)",
+            [(email.strip().lower(),) for email in test_emails],
+        )
+
+
+def hash_code(email, code):
+    """Создаёт хеш кода, привязанный к почте."""
+    message = f"{email}:{code}".encode("utf-8")
+    return hmac.new(
+        SECRET_KEY.encode("utf-8"),
+        message,
+        hashlib.sha256,
+    ).hexdigest()
+
+
+def send_login_code(email, code):
+    """
+    Отправляет код по SMTP.
+
+    Для локальной разработки можно установить OTP_DEV_PRINT=1:
+    код будет выведен в терминал, а письмо отправляться не будет.
+    """
+    if os.getenv("OTP_DEV_PRINT", "0") == "1":
+        print(f"🔐 Код входа для {email}: {code}")
+        return
+
+    smtp_host = os.getenv("SMTP_HOST")
+    smtp_port = int(os.getenv("SMTP_PORT", "587"))
+    smtp_user = os.getenv("SMTP_USER")
+    smtp_password = os.getenv("SMTP_PASSWORD")
+    from_email = os.getenv("SMTP_FROM", smtp_user or "")
+    use_ssl = os.getenv("SMTP_USE_SSL", "0") == "1"
+
+    if not all([smtp_host, smtp_user, smtp_password, from_email]):
+        raise RuntimeError(
+            "SMTP не настроен. Укажите SMTP_HOST, SMTP_USER, "
+            "SMTP_PASSWORD и SMTP_FROM либо включите OTP_DEV_PRINT=1."
+        )
+
+    message = EmailMessage()
+    message["Subject"] = "Код входа — Упроститель документов"
+    message["From"] = from_email
+    message["To"] = email
+    message.set_content(
+        f"Ваш код входа: {code}\n"
+        f"Код действует {CODE_LIFETIME_SECONDS // 60} минут."
+    )
+
+    if use_ssl:
+        with smtplib.SMTP_SSL(smtp_host, smtp_port, timeout=15) as server:
+            server.login(smtp_user, smtp_password)
+            server.send_message(message)
+    else:
+        with smtplib.SMTP(smtp_host, smtp_port, timeout=15) as server:
+            server.starttls()
+            server.login(smtp_user, smtp_password)
+            server.send_message(message)
+
+from docx import Document
+import io
+
+def extract_text_from_docx(file_bytes):
+    """Извлекает весь текст из загруженного .docx файла."""
+    try:
+        # Загружаем документ из байтов (без сохранения на диск)
+        doc = Document(io.BytesIO(file_bytes))
+        # Собираем текст из всех абзацев
+        full_text = "\n".join([para.text for para in doc.paragraphs if para.text.strip()])
+        return full_text
+    except Exception as e:
+        print(f"Ошибка чтения DOCX: {e}")
+        return None
+    
+def simplify_text_with_ai(original_text):
+    """Отправляет текст в GigaChat и возвращает упрощенный вариант."""
+    credentials = os.getenv("GIGACHAT_CREDENTIALS")
+    
+    if not credentials:
+        return "Ошибка: не найден ключ GIGACHAT_CREDENTIALS в файле .env"
+
+    try:
+        with GigaChat(
+            credentials=credentials,
+            scope=os.getenv("GIGACHAT_SCOPE", "GIGACHAT_API_PERS"),
+            model="GigaChat-3-Pro",
+            ca_bundle_file="russian_trusted_root_ca.pem",
+            base_url="https://api.giga.chat/v1"
+        ) as client:
+            #промт длы ии на упрощение текста
+                        prompt = f"""Ты — экспертный редактор-методист. Твоя задача — переписать официальный документ так, чтобы он стал кратким и понятным, сохранив 100% важной информации.
+
+СТРОГИЕ ПРАВИЛА:
+1. ОБЯЗАТЕЛЬНО сохраняй ВСЕ ссылки (URL, адреса сайтов), email-адреса, даты и номера.
+2. Не придумывай ничего от себя, используй только информацию из текста.
+3. Сокращай канцеляризмы, но оставляй все инструкции к действию и дедлайны.
+
+Выдай ответ СТРОГО в таком формате (используй Markdown-разметку):
+
+(Максимум 3-4 коротких предложения. О чем документ и что нужно сделать), когда описываешь документ просто в общем что нужно сделтаь студентам, без фраз "этот документ о...", "в документе говорится щ..." и т.д.,
+
+
+### 🔑 Ключевые положения
+- (Тезис 1: дата/срок/ссылка/email/условие)
+- (Тезис 2)
+- (Тезис 3)
+### ⚠️ Важные замечания
+(Сюда выноси ВСЕ предупреждения, правила поведения, призывы к активности, требования к презентациям и т.д. и распиши их максимальон кратко и содержательно Если их нет — напиши «Нет»).
+                        {original_text}
+"""
+                        response = client.chat.create(prompt)
+                        return response.messages[0].content[0].text
+            
+    except Exception as e:
+        print(f"Ошибка GigaChat: {e}")
+        return "Произошла ошибка при обработке текста нейросетью. Попробуйте позже."
+    
+@app.post("/check-student")
+def check_student():
+    """Проверяет адрес в реестре и отправляет одноразовый код."""
+    data = request.get_json(silent=True) or {}
+    email = str(data.get("email", "")).strip().lower()
+
+    if not email:
+        return jsonify(success=False, error="Введите почту."), 200
+
+    with get_db() as conn:
+        student = conn.execute(
+            "SELECT email FROM students WHERE email = ?",
+            (email,),
+        ).fetchone()
+
+    if student is None:
+        print(f"❌ Отказ: {email} нет в базе")
+        return jsonify(
+            success=False,
+            error="Эта почта не найдена в реестре студентов или сотрудников АГУ.",
+        ), 200
+
+    # Генерируем ровно шесть цифр, включая возможные нули в начале.
+    code = f"{secrets.randbelow(1_000_000):06d}"
+    now = int(time.time())
+
+    # Сохраняем новый хеш и срок действия кода.
+    with get_db() as conn:
+        conn.execute(
+            """
+            INSERT INTO login_codes (email, code_hash, expires_at, attempts, created_at)
+            VALUES (?, ?, ?, 0, ?)
+            ON CONFLICT(email) DO UPDATE SET
+                code_hash = excluded.code_hash,
+                expires_at = excluded.expires_at,
+                attempts = 0,
+                created_at = excluded.created_at
+            """,
+            (
+                email,
+                hash_code(email, code),
+                now + CODE_LIFETIME_SECONDS,
+                now,
+            ),
+        )
+
+    try:
+        send_login_code(email, code)
+    except Exception:
+        # Не оставляем активный код, если письмо не удалось отправить.
+        with get_db() as conn:
+            conn.execute("DELETE FROM login_codes WHERE email = ?", (email,))
+
+        app.logger.exception("Не удалось отправить код на %s", email)
+        return jsonify(
+            success=False,
+            error="Не удалось отправить код. Попробуйте позже.",
+        ), 503
+
+    return jsonify(success=True), 200
+
+
+@app.post("/verify-code")
+def verify_code():
+    """Проверяет одноразовый код и создаёт сессию пользователя."""
+    data = request.get_json(silent=True) or {}
+    email = str(data.get("email", "")).strip().lower()
+    code = str(data.get("code", "")).strip()
+
+    if not email or not code:
+        return jsonify(success=False, error="Введите почту и код."), 400
+
+    if len(code) != 6 or not code.isdigit():
+        return jsonify(success=False, error="Код должен состоять из 6 цифр."), 400
+
+    with get_db() as conn:
+        saved_code = conn.execute(
+            """
+            SELECT code_hash, expires_at, attempts
+            FROM login_codes
+            WHERE email = ?
+            """,
+            (email,),
+        ).fetchone()
+
+        if saved_code is None:
+            return jsonify(
+                success=False,
+                error="Код не найден. Запросите новый код.",
+            ), 400
+
+        if saved_code["expires_at"] < int(time.time()):
+            conn.execute("DELETE FROM login_codes WHERE email = ?", (email,))
+            return jsonify(
+                success=False,
+                error="Срок действия кода истёк. Запросите новый код.",
+            ), 400
+
+        if saved_code["attempts"] >= MAX_CODE_ATTEMPTS:
+            conn.execute("DELETE FROM login_codes WHERE email = ?", (email,))
+            return jsonify(
+                success=False,
+                error="Превышено число попыток. Запросите новый код.",
+            ), 429
+
+        submitted_hash = hash_code(email, code)
+
+        if not hmac.compare_digest(saved_code["code_hash"], submitted_hash):
+            conn.execute(
+                "UPDATE login_codes SET attempts = attempts + 1 WHERE email = ?",
+                (email,),
+            )
+            return jsonify(success=False, error="Неверный код."), 400
+
+        # Одноразовый код удаляется после успешной проверки.
+        conn.execute("DELETE FROM login_codes WHERE email = ?", (email,))
+
+    # Сессия нужна, чтобы сервер мог распознавать вошедшего пользователя.
+    session.clear()
+    session["student_email"] = email
+
+    return jsonify(success=True, email=email), 200
+
+#маршрут
+@app.post("/simplify")
+def simplify():
+    """Упрощает текст (из поля ввода или из загруженного .docx файла)."""
+    if "student_email" not in session:
+        return jsonify(success=False, error="Сначала войдите в систему."), 401
+
+    text = ""
+
+    # Проверяем, пришел ли файл
+    if 'file' in request.files:
+        file = request.files['file']
+        if file.filename == '':
+            return jsonify(success=False, error="Файл не выбран."), 400
+        
+        # Проверяем расширение
+        if file.filename.lower().endswith('.docx'):
+            file_bytes = file.read()
+            extracted = extract_text_from_docx(file_bytes)
+            if extracted:
+                text = extracted
+            else:
+                return jsonify(success=False, error="Не удалось прочитать текст из файла. Возможно, он поврежден."), 400
+        else:
+            return jsonify(success=False, error="Пока поддерживаются только файлы .docx"), 400
+    else:
+        # Если файла нет, берем текст из JSON (как раньше)
+        data = request.get_json(silent=True) or {}
+        text = str(data.get("text", "")).strip()
+
+    if not text:
+        return jsonify(success=False, error="Передайте текст или загрузите файл."), 400
+
+    # Вызываем нейросеть
+    simplified_result = simplify_text_with_ai(text)
+    
+    return jsonify(
+        result=simplified_result,
+        source="gigachat",
+    ), 200
+
+
+@app.get("/me")
+def me():
+    email = session.get("student_email")
+
+    if not email:
+        return jsonify(
+            success=False,
+            error="Вы не авторизованы"
+        ), 401
+
+    return jsonify(
+        success=True,
+        email=email
+    ), 200
+
+@app.post("/logout")
+def logout():
+    session.clear()
+    return jsonify(success=True), 200
+
+if __name__ == "__main__":
+    # Создаём базу и тестовые записи при запуске сервера.
+    init_db()
+
+    # debug=True предназначен только для локальной разработки.
+    app.run(host="localhost", port=5000, debug=True)

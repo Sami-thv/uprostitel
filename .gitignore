@@ -1,0 +1,15 @@
+
+.env
+.env.*
+!.env.example
+
+venv/
+__pycache__/
+*.pyc
+
+registry.db
+*.db
+
+russian_trusted_root_ca_pem.crt
+
+instance/

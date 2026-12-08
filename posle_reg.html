@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#838BCC">
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <title>Упроститель документов</title>
+<!-- подключим стили -->
+  <link rel="stylesheet" href="style_posle.css">
+</head>
+<!-- тело -->
+<body>
+  <header class="header">
+    <div class="header-inner">
+      <a class="logo" href="#" aria-label="Упроститель — главная">📄 Упроститель</a>
+      <div class="account">
+        <span class="account-email" id="account-email">
+  Проверка входа...
+</span>
+        <a class="logout" href="in_glavny_str.html" type="button">Выйти</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="page-heading">
+      <h1>Загрузите документ</h1>
+      <p class="intro">Вставьте текст или добавьте файл — и выберите, как его преобразовать.</p>
+    </div>
+
+    <section class="workspace" aria-label="Рабочая область">
+      <div class="panel">
+        <h2 class="panel-heading">Исходный документ</h2>
+
+        <textarea id="sourceText" placeholder="Вставьте текст сюда..."></textarea>
+
+        <div class="divider">или</div>
+
+        <label class="dropzone" id="dropzone" for="fileInput">
+          <span class="drop-icon" aria-hidden="true">📎</span>
+          <span class="drop-main">Перетащите файл или нажмите</span>
+          <span class="drop-hint">Поддерживаются .txt, .doc, .pdf</span>
+          <span class="file-name" id="fileName"></span>
+        </label>
+        <input class="file-input" id="fileInput" type="file" accept=".txt,.doc,.docx,.pdf">
+
+        <label class="field-label" for="mode">Режим</label>
+        <select id="mode">
+          <option>Упростить</option>
+          <option>Объяснить как первокурснику</option>
+          <option>Сократить до главного</option>
+          <option>Сделать чек-лист</option>
+        </select>
+
+        <button class="primary" id="simplifyButton" type="button">✨ Упростить</button>
+
+        <div class="state-switcher" aria-label="Демонстрация состояний результата">
+          <button type="button" data-state="empty" aria-pressed="true">Пустое состояние</button>
+          <button type="button" data-state="loading" aria-pressed="false">Загрузка</button>
+          <button type="button" data-state="result" aria-pressed="false">Пример результата</button>
+        </div>
+        <p class="notice">
+          Это демонстрационный интерфейс: для обработки документов подключите сервер/API нейросети.
+          Файлы .pdf и .doc отображаются, но без серверной обработки их текст не извлекается.
+        </p>
+      </div>
+
+      <div class="panel">
+        <h2 class="panel-heading">Результат</h2>
+
+        <div class="result-box" id="resultBox" aria-live="polite">
+          <div class="placeholder">
+            <span class="placeholder-icon" aria-hidden="true">✨</span>
+            <span>Здесь появится упрощённый текст</span>
+          </div>
+        </div>
+
+        <div class="result-actions">
+          <button class="secondary" id="copyButton" type="button" disabled>📋 Копировать</button>
+          <button class="secondary" id="downloadButton" type="button" disabled>💾 Скачать .txt</button>
+        </div>
+      </div>
+    </section>
+
+    <details class="history">
+      <summary>Ваши последние документы</summary>
+      <ul class="history-list">
+        <li><span>Договор.pdf</span><time class="history-date" datetime="2026-10-12">12.10.2026</time></li>
+        <li><span>Инструкция.doc</span><time class="history-date" datetime="2026-10-10">10.10.2026</time></li>
+        <li><span>Статья.pdf</span><time class="history-date" datetime="2026-10-08">08.10.2026</time></li>
+      </ul>
+    </details>
+  </main>
+
+  <script>
+    const sourceText = document.getElementById("sourceText");
+    const resultBox = document.getElementById("resultBox");
+    const fileInput = document.getElementById("fileInput");
+    const fileName = document.getElementById("fileName");
+    const dropzone = document.getElementById("dropzone");
+    const simplifyButton = document.getElementById("simplifyButton");
+    const copyButton = document.getElementById("copyButton");
+    const downloadButton = document.getElementById("downloadButton");
+    const stateButtons = document.querySelectorAll("[data-state]");
+
+    const demoResult =
+      "Пример упрощённого текста\n\n" +
+      "Прочитайте документ внимательно. В нём указаны основные условия, " +
+      "сроки и обязанности сторон. Перед тем как согласиться, проверьте все " +
+      "важные пункты и задайте вопросы, если что-то непонятно.";
+
+    function setResult(text, label = "") {
+      resultBox.replaceChildren();
+
+      // if (label) {
+      //   const badge = document.createElement("span");
+      //   badge.className = "demo-label";
+      //   badge.textContent = label;
+      //   resultBox.appendChild(badge);
+      // }
+
+      const content = document.createElement("div");
+      content.innerHTML = marked.parse(text);
+      resultBox.appendChild(content);
+
+      const hasText = Boolean(text.trim());
+      copyButton.disabled = !hasText;
+      downloadButton.disabled = !hasText;
+    }
+
+    function showEmpty() {
+      resultBox.innerHTML =
+        '<div class="placeholder">' +
+          '<span class="placeholder-icon" aria-hidden="true">✨</span>' +
+          '<span>Здесь появится упрощённый текст</span>' +
+        '</div>';
+      copyButton.disabled = true;
+      downloadButton.disabled = true;
+    }
+
+    function showLoading() {
+      resultBox.innerHTML =
+        '<div class="loading-view">' +
+          '<span class="spinner" aria-hidden="true"></span>' +
+          '<strong>Обрабатываю... 5-10 секунд</strong>' +
+        '</div>';
+      copyButton.disabled = true;
+      downloadButton.disabled = true;
+    }
+
+    function showState(state) {
+      stateButtons.forEach(button => {
+        button.setAttribute("aria-pressed", String(button.dataset.state === state));
+      });
+
+      if (state === "empty") showEmpty();
+      if (state === "loading") showLoading();
+      if (state === "result") setResult(demoResult, "Демо-пример");
+    }
+
+    stateButtons.forEach(button => {
+      button.addEventListener("click", () => showState(button.dataset.state));
+    });
+
+        simplifyButton.addEventListener("click", async () => {
+      const text = sourceText.value.trim();
+      const file = fileInput.files[0];
+      const mode = document.getElementById("mode").value;
+
+      if (!text && !file) {
+        sourceText.focus();
+        sourceText.setCustomValidity("Вставьте текст или выберите файл.");
+        sourceText.reportValidity();
+        sourceText.addEventListener("input", () => sourceText.setCustomValidity(""), { once: true });
+        return;
+      }
+
+      simplifyButton.disabled = true;
+      simplifyButton.textContent = "⏳ Обрабатываю...";
+      showLoading();
+
+      try {
+        let response;
+        
+        // Если выбран файл — отправляем его через FormData
+        if (file) {
+          const formData = new FormData();
+          formData.append('file', file);
+          
+          response = await fetch("http://localhost:5000/simplify", {
+            method: "POST",
+            body: formData, 
+            credentials: "include"
+          });
+        } else {
+          // Если введен текст — отправляем JSON
+          response = await fetch("http://localhost:5000/simplify", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ text: text, mode: mode }),
+            credentials: "include"
+          });
+        }
+
+        const data = await response.json();
+
+        if (response.ok && data.success !== false) {
+          setResult(data.result, "✨ Результат");
+        } else {
+          setResult("Ошибка: " + (data.error || "Не удалось обработать"), "Ошибка");
+        }
+      } catch (error) {
+        setResult("Ошибка сети. Проверьте, запущен ли сервер.", "Ошибка");
+      } finally {
+        simplifyButton.disabled = false;
+        simplifyButton.textContent = "✨ Упростить";
+      }
+    });
+
+    fileInput.addEventListener("change", () => {
+      const file = fileInput.files[0];
+      if (!file) return;
+
+      fileName.textContent = file.name;
+
+      if (file.name.toLowerCase().endsWith(".txt")) {
+        const reader = new FileReader();
+        reader.onload = () => {
+          sourceText.value = String(reader.result || "");
+        };
+        reader.readAsText(file);
+      }
+    });
+
+    ["dragenter", "dragover"].forEach(eventName => {
+      dropzone.addEventListener(eventName, event => {
+        event.preventDefault();
+        dropzone.classList.add("dragover");
+      });
+    });
+
+    ["dragleave", "drop"].forEach(eventName => {
+      dropzone.addEventListener(eventName, event => {
+        event.preventDefault();
+        dropzone.classList.remove("dragover");
+      });
+    });
+
+    dropzone.addEventListener("drop", event => {
+      const file = event.dataTransfer.files[0];
+      if (!file) return;
+
+      const transfer = new DataTransfer();
+      transfer.items.add(file);
+      fileInput.files = transfer.files;
+      fileInput.dispatchEvent(new Event("change"));
+    });
+
+    copyButton.addEventListener("click", async () => {
+      const text = resultBox.innerText.replace(/^Демо-пример\s*/u, "").trim();
+      try {
+        await navigator.clipboard.writeText(text);
+        copyButton.textContent = "✓ Скопировано";
+        window.setTimeout(() => copyButton.textContent = "📋 Копировать", 1500);
+      } catch {
+        copyButton.textContent = "Не удалось скопировать";
+      }
+    });
+
+    downloadButton.addEventListener("click", () => {
+      const text = resultBox.innerText.replace(/^Демо-пример\s*/u, "").trim();
+      const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "uproshchenny-text.txt";
+      link.click();
+      URL.revokeObjectURL(url);
+    });
+  </script>
+  
+  <script>
+document.addEventListener("DOMContentLoaded", async () => {
+  try {
+    const response = await fetch(
+      "http://localhost:5000/me",
+      { credentials: "include" }
+    );
+
+    if (!response.ok) {
+      window.location.href = "in_reg.html";
+      return;
+    }
+
+    const data = await response.json();
+
+    document.getElementById("account-email").textContent =
+      data.email;
+
+  } catch (error) {
+    alert("Не удалось проверить авторизацию");
+    window.location.href = "in_reg.html";
+  }
+});
+</script>
+</body>
+</html>

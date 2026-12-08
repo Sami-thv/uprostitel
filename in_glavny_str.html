@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#838BCC">
+  <title>Упроститель документов — АГУ</title>
+  <!-- подключение стилей -->
+   <link rel="stylesheet" href="style_glav.css">
+ 
+</head>
+<!-- тело -->
+<body>
+  <header class="header">
+    <div class="container nav">
+      <a class="logo" href="#top" aria-label="Упроститель — на главную"> Упроститель</a>
+      <nav class="menu" aria-label="Основная навигация">
+        <a href="#how">Как работает</a>
+        <a href="#faq">FAQ</a>
+        <a href="#about">О сервисе</a>
+      </nav>
+      <a class="button button-small" href="in_reg.html"> Войти через почту</a>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero" id="about">
+      <div class="container hero-grid">
+        <div>
+          <span class="eyebrow">Для студентов и сотрудников АГУ · вход по почте</span>
+          <h1>Сложный документ — простыми словами</h1>
+          <p class="hero-copy">
+            Загрузите договор, акт или приказ. Нейросеть перепишет их так,
+            чтобы понял любой студент. Без потери смысла.
+          </p>
+          <a class="button" href="in_reg.html"> Войти через почту</a>
+          <p class="note">Доступно только для студентов и сотрудников АГУ</p>
+        </div>
+
+        <div class="visual" role="img" aria-label="Документ превращается в простой текст">
+          <div class="paper-stack">
+            <div class="paper original">
+              <p class="paper-label">Сложный документ</p>
+              <div class="line"></div><div class="line"></div>
+              <div class="line short"></div><div class="line"></div>
+            </div>
+            <div class="paper simple">
+              <p class="paper-label">Понятный текст</p>
+              <div class="line"></div><div class="line short"></div>
+              <div class="line"></div>
+            </div>
+            <span class="arrow" aria-hidden="true">→</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section audience">
+      <div class="container">
+        <h2 class="section-title">Для кого</h2>
+        <div class="cards">
+          <article class="card">
+            <span class="card-icon" aria-hidden="true">🎓</span>
+            <h3>Студентам</h3>
+            <p>Понять необхадимую документацию</p>
+          </article>
+          <article class="card">
+            <span class="card-icon" aria-hidden="true">📚</span>
+            <h3>Сотрудникам</h3>
+            <p>повысить понимеание студентов</p>
+          </article>
+          <article class="card">
+            <span class="card-icon" aria-hidden="true">📝</span>
+            <h3>Деканату</h3>
+            <p>ускорить распростронение и усваивание необходимой информации</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="how">
+      <div class="container">
+        <h2 class="section-title">Как работает</h2>
+        <div class="steps">
+          <article class="step">
+            <span class="step-number">1</span>
+            <h3>Войдите через почту АГУ</h3>
+            <p>Используйте университетский адрес с доменом @adygnet.ru.</p>
+          </article>
+          <article class="step">
+            <span class="step-number">2</span>
+            <h3>Загрузите файл или вставьте нужный текст</h3>
+            <p>Подойдут документы .doc, .pdf и .txt.</p>
+          </article>
+          <article class="step">
+            <span class="step-number">3</span>
+            <h3>Получите понятный текст</h3>
+            <p>Обычно обработка занимает около 10 секунд.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section audience" id="faq">
+      <div class="container">
+        <h2 class="section-title">FAQ</h2>
+        <div class="faq-list">
+          <details>
+            <summary>Кто может пользоваться сервисом?</summary>
+            <p>Войти могут студенты АГУ</p>
+          </details>
+          <details>
+            <summary>Какие документы можно загрузить?</summary>
+            <p>Файлы форматов .doc, .pdf и .txt.</p>
+          </details>
+          <details>
+            <summary>Сохраняется ли смысл исходного документа?</summary>
+            <p>Сервис упрощает формулировки, стараясь сохранить основной смысл текста.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta" id="login">
+      <div class="container">
+        <h2>Готовы попробовать?</h2>
+        <a class="button" href="in_reg.html">
+           Войти через почту
+        </a>
+        <p class="note">Для доступа используйте почту.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-grid">
+      <div>
+        <a class="logo" href="#top"> Упроститель</a><br>
+        <small>© 2026 Упроститель</small>
+      </div>
+      <nav class="footer-links" aria-label="Ссылки в подвале">
+        <a href="#about">О сервисе</a>
+        <a href="#faq">FAQ</a>
+        <a href="#privacy">Политика конфиденциальности</a>
+        <a href="#terms">Условия</a>
+      </nav>
+      <div class="footer-contact">
+        <a href="mailto:support@example.ru">📧 support@example.ru</a>
+        <a href="#telegram">💬 Telegram</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

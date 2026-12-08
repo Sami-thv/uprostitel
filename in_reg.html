@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#838BCC">
+  <title>Вход для студентов АГУ — Упроститель</title>
+<!-- подключение стилей -->
+   <link rel="stylesheet" href="style_reg.css">
+</head>
+<!-- тело -->
+<body>
+  <main class="page">
+    <section class="card" aria-labelledby="page-title">
+      <a class="logo" href="#">Упроститель</a>
+
+      <h1 id="page-title">Вход для студентов и сотрудников</h1>
+      <p class="subtitle">Введите вашу почту</p>
+
+      <!-- Состояние 1: ввод почты -->
+      <form class="state" id="from-email">
+
+        <label for="email-input">Введите свою почту</label>
+        <input
+          id="email-input"
+          name="email"
+          type="email"
+          placeholder="ваша почта"
+          autocomplete="email"
+          aria-describedby="email-error email-hint"
+        >
+
+        <p class="error" id="email-error" style="display: none;">
+          Ваша почта должна быть в реестре
+        </p>
+
+        <button class="button" type="button" id="btn-get-code">Получить код на почту</button>
+        <p class="hint" id="email-hint">Мы отправим 6-значный код на вашу почту</p>
+      </form>
+
+      <!-- Состояние 2: ввод кода -->
+      <form class="state" id="from-code" style="display: none;">
+        <p class="sent-message">Код отправлен на <strong id="sent-email-display">вашу почту</strong></p>
+
+        <label for="code">Код из письма</label>
+        <input
+          id="code"
+          name="code"
+          type="text"
+          inputmode="numeric"
+          autocomplete="one-time-code"
+          maxlength="6"
+          placeholder="6-значный код"
+          aria-describedby="code-error"
+        >
+
+        <p class="error" id="code-error" style="display: none;">Введите код из 6 цифр.</p>
+
+        <button class="button" type="button" id="btn-login">Войти</button>
+        <a class="resend" href="#">← Отправить код заново</a>
+      </form>
+
+      <div class="footer">
+        <a class="back" href="in_glavny_str.html">← Вернуться на главную</a>
+        <p class="privacy">
+          Сервис доступен только для студентов и сотрудников АГУ. Ваш email используется только для входа.
+        </p>
+      </div>
+    </section>
+  </main>
+  <script>
+
+document.addEventListener("DOMContentLoaded", () => {
+  const API = "http://localhost:5000";
+
+  const formEmail = document.getElementById("from-email");
+  const formCode = document.getElementById("from-code");
+
+  const emailInput = document.getElementById("email-input");
+  const emailError = document.getElementById("email-error");
+
+  const sentEmailDisplay =
+    document.getElementById("sent-email-display");
+
+  const codeInput = document.getElementById("code");
+
+  const getCodeButton =
+    document.getElementById("btn-get-code");
+
+  const loginButton =
+    document.getElementById("btn-login");
+
+  const resendLink = formCode.querySelector(".resend");
+
+  let currentEmail = "";
+
+  function showEmailError(message) {
+    emailError.textContent = message;
+    emailError.style.display = "block";
+  }
+
+  emailInput.addEventListener("input", () => {
+    emailError.style.display = "none";
+  });
+
+  // Запрашиваем код
+  async function requestCode() {
+    const email = emailInput.value.trim().toLowerCase();
+
+    if (!email) {
+      showEmailError("Введите почту");
+      emailInput.focus();
+      return;
+    }
+
+    getCodeButton.disabled = true;
+    getCodeButton.textContent = "Отправляем...";
+
+    try {
+      const response = await fetch(`${API}/check-student`, {
+        method: "POST",
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ email })
+      });
+
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        showEmailError(data.error || "Ошибка отправки кода");
+        return;
+      }
+
+      currentEmail = email;
+      sentEmailDisplay.textContent = email;
+
+      formEmail.style.display = "none";
+      formCode.style.display = "block";
+
+      codeInput.value = "";
+      codeInput.focus();
+
+    } catch (error) {
+      console.error(error);
+      showEmailError("Сервер недоступен. Попробуйте позже.");
+    } finally {
+      getCodeButton.disabled = false;
+      getCodeButton.textContent = "Получить код на почту";
+    }
+  }
+
+  getCodeButton.addEventListener("click", requestCode);
+
+  // Проверяем код на сервере
+  loginButton.addEventListener("click", async () => {
+    const code = codeInput.value.trim();
+
+    if (!/^\d{6}$/.test(code)) {
+      alert("Введите правильный шестизначный код");
+      codeInput.focus();
+      return;
+    }
+
+    loginButton.disabled = true;
+    loginButton.textContent = "Проверяем...";
+
+    try {
+      const response = await fetch(`${API}/verify-code`, {
+        method: "POST",
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          email: currentEmail,
+          code: code
+        })
+      });
+
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        alert(data.error || "Неверный код");
+        return;
+      }
+
+      // Сервер подтвердил код и создал сессию
+      window.location.href = "posle_reg.html";
+
+    } catch (error) {
+      console.error(error);
+      alert("Не удалось связаться с сервером.");
+    } finally {
+      loginButton.disabled = false;
+      loginButton.textContent = "Войти";
+    }
+  });
+
+  // Повторная отправка кода
+  resendLink.addEventListener("click", async (event) => {
+    event.preventDefault();
+    await requestCode();
+  });
+
+});
+
+</script>
+
+</body>
+</html>
