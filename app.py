@@ -11,7 +11,7 @@ from contextlib import contextmanager
 from email.message import EmailMessage
 from pathlib import Path
 
-from flask import Flask, jsonify, request, session
+from flask import Flask, jsonify, request, session, send_from_directory
 from flask_cors import CORS
 load_dotenv()
 
@@ -347,6 +347,16 @@ def verify_code():
     session["student_email"] = email
 
     return jsonify(success=True, email=email), 200
+
+@app.route("/")
+def index():
+    """Отдает главную страницу (вход)."""
+    return send_from_directory(BASE_DIR, "in_reg.html")
+
+@app.route("/<path:filename>")
+def serve_static(filename):
+    """Отдает все остальные файлы (стили, скрипты, страницы)."""
+    return send_from_directory(BASE_DIR, filename)
 
 #маршрут
 @app.post("/simplify")
