@@ -5,6 +5,9 @@ import secrets
 import smtplib
 import sqlite3
 import time
+from docx import Document
+import io
+import pymupdf
 from gigachat import GigaChat
 from dotenv import load_dotenv
 from contextlib import contextmanager
@@ -167,15 +170,24 @@ def send_login_code(email, code):
             server.login(smtp_user, smtp_password)
             server.send_message(message)
 
-from docx import Document
-import io
+#чтение пдф файла 
 
+def extract_text_from_pdf(file_bytes):
+    """Извлекает весь текст из загруженного .pdf файла."""
+    try:
+        doc = pymupdf.open(stream=file_bytes, filetype="pdf")
+        full_text = ""
+        for page in doc:
+            full_text += page.get_text(sort=True) + "\n"
+        doc.close()
+        return full_text
+    except Exception as e:
+        print(f"Ошибка чтения PDF: {e}")
+        return None
 def extract_text_from_docx(file_bytes):
     """Извлекает весь текст из загруженного .docx файла."""
     try:
-        # Загружаем документ из байтов (без сохранения на диск)
         doc = Document(io.BytesIO(file_bytes))
-        # Собираем текст из всех абзацев
         full_text = "\n".join([para.text for para in doc.paragraphs if para.text.strip()])
         return full_text
     except Exception as e:
@@ -198,24 +210,35 @@ def simplify_text_with_ai(original_text):
             base_url="https://api.giga.chat/v1"
         ) as client:
             #промт длы ии на упрощение текста
-                        prompt = f"""Ты — экспертный редактор-методист. Твоя задача — переписать официальный документ так, чтобы он стал кратким и понятным, сохранив 100% важной информации.
+                        prompt = f"""Ты — экспертный помощник по адаптации любых текстов и документов. Твоя задача — сделать сложный текст понятным, сохранив 100% важной информации.
+
+ПЕРЕД ОБРАБОТКОЙ ОПРЕДЕЛИ ТИП ДОКУМЕНТА:
+- Если это ОФИЦИАЛЬНЫЙ ДОКУМЕНТ (приказ, распоряжение, положение): Выдай пошаговые инструкции, все сроки, требования и фамилии ответственных.
+- Если это МАССОВОЕ СООБЩЕНИЕ (рассылка от деканата, новость, анонс): Выдели суть, расписание, дедлайны и ссылки, убери «воду».
+- Если это УЧЕБНЫЙ МАТЕРИАЛ: Выдели главные тезисы и определения.
 
 СТРОГИЕ ПРАВИЛА:
-1. ОБЯЗАТЕЛЬНО сохраняй ВСЕ ссылки (URL, адреса сайтов), email-адреса, даты и номера.
-2. Не придумывай ничего от себя, используй только информацию из текста.
-3. Сокращай канцеляризмы, но оставляй все инструкции к действию и дедлайны.
+1. НЕ пиши фразы «в документе говорится...». Пиши сразу по делу (например: «Студентам необходимо сдать...»).
+2. Сохрани ВСЕ ссылки (URL), email, номера телефонов, даты и время.
+3. Разбивай информацию на короткие маркированные списки. Никаких сплошных абзацев.
+4. Если в тексте есть важные предупреждения или правила поведения, обязательно вынеси их в «Важные замечания».
 
-Выдай ответ СТРОГО в таком формате (используй Markdown-разметку):
+Выдай ответ СТРОГО в таком формате (Markdown):
 
-(Максимум 3-4 коротких предложения. О чем документ и что нужно сделать), когда описываешь документ просто в общем что нужно сделтаь студентам, без фраз "этот документ о...", "в документе говорится щ..." и т.д.,
+### 📝 Краткая суть
+(1-2 предложения: о чем этот текст и для кого он).
 
+### 🎯 Что нужно сделать (План действий)
+- (Перечисли все действия, которые должен совершить читатель: куда пойти, что заполнить, что сдать).
+- (Если это просто новость, напиши, что нужно просто принять к сведению).
 
-### 🔑 Ключевые положения
-- (Тезис 1: дата/срок/ссылка/email/условие)
-- (Тезис 2)
-- (Тезис 3)
-### ⚠️ Важные замечания
-(Сюда выноси ВСЕ предупреждения, правила поведения, призывы к активности, требования к презентациям и т.д. и распиши их максимальон кратко и содержательно Если их нет — напиши «Нет»).
+### 📋 Требования и условия (только если есть)
+- (Если это конкурс/положение: кто может участвовать, какие документы нужны).
+- (Если это приказ: конкретные обязанности).
+- (Если ничего этого нет — напиши «Дополнительных требований нет»).
+
+### ⚠️ Важные замечания и сроки
+- (Все дедлайны, ссылки для подачи, контакты организаторов, предупреждения, призывы к активности).
                         {original_text}
 """
                         response = client.chat.create(prompt)
@@ -367,22 +390,32 @@ def simplify():
 
     text = ""
 
-    # Проверяем, пришел ли файл
     if 'file' in request.files:
         file = request.files['file']
         if file.filename == '':
             return jsonify(success=False, error="Файл не выбран."), 400
         
-        # Проверяем расширение
-        if file.filename.lower().endswith('.docx'):
-            file_bytes = file.read()
+        file_bytes = file.read()
+        filename_lower = file.filename.lower()
+        
+        # Обработка DOCX
+        if filename_lower.endswith('.docx'):
             extracted = extract_text_from_docx(file_bytes)
             if extracted:
                 text = extracted
             else:
-                return jsonify(success=False, error="Не удалось прочитать текст из файла. Возможно, он поврежден."), 400
+                return jsonify(success=False, error="Не удалось прочитать текст из DOCX."), 400
+                
+        # Обработка PDF (НОВОЕ)
+        elif filename_lower.endswith('.pdf'):
+            extracted = extract_text_from_pdf(file_bytes)
+            if extracted:
+                text = extracted
+            else:
+                return jsonify(success=False, error="Не удалось прочитать текст из PDF. Возможно, файл состоит из картинок (сканов)."), 400
+                
         else:
-            return jsonify(success=False, error="Пока поддерживаются только файлы .docx"), 400
+            return jsonify(success=False, error="Пока поддерживаются только файлы .docx и .pdf"), 400
     else:
         # Если файла нет, берем текст из JSON (как раньше)
         data = request.get_json(silent=True) or {}
