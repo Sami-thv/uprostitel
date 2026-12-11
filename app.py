@@ -5,6 +5,7 @@ import secrets
 import smtplib
 import sqlite3
 import time
+import resend
 from docx import Document
 import io
 import pymupdf
@@ -128,47 +129,30 @@ def hash_code(email, code):
 
 
 def send_login_code(email, code):
-    """
-    Отправляет код по SMTP.
-
-    Для локальной разработки можно установить OTP_DEV_PRINT=1:
-    код будет выведен в терминал, а письмо отправляться не будет.
-    """
+    """Отправляет код через HTTP API Resend (работает на Render Free)."""
+    
+    # Для локальной разработки
     if os.getenv("OTP_DEV_PRINT", "0") == "1":
         print(f"🔐 Код входа для {email}: {code}")
         return
 
-    smtp_host = os.getenv("SMTP_HOST")
-    smtp_port = int(os.getenv("SMTP_PORT", "587"))
-    smtp_user = os.getenv("SMTP_USER")
-    smtp_password = os.getenv("SMTP_PASSWORD")
-    from_email = os.getenv("SMTP_FROM", smtp_user or "")
-    use_ssl = os.getenv("SMTP_USE_SSL", "0") == "1"
+    api_key = os.getenv("RESEND_API_KEY")
+    if not api_key:
+        raise RuntimeError("Не задан RESEND_API_KEY. Добавьте его в Environment на Render.")
 
-    if not all([smtp_host, smtp_user, smtp_password, from_email]):
-        raise RuntimeError(
-            "SMTP не настроен. Укажите SMTP_HOST, SMTP_USER, "
-            "SMTP_PASSWORD и SMTP_FROM либо включите OTP_DEV_PRINT=1."
-        )
+    resend.api_key = api_key
 
-    message = EmailMessage()
-    message["Subject"] = "Код входа — Упроститель документов"
-    message["From"] = from_email
-    message["To"] = email
-    message.set_content(
-        f"Ваш код входа: {code}\n"
-        f"Код действует {CODE_LIFETIME_SECONDS // 60} минут."
-    )
-
-    if use_ssl:
-        with smtplib.SMTP_SSL(smtp_host, smtp_port, timeout=15) as server:
-            server.login(smtp_user, smtp_password)
-            server.send_message(message)
-    else:
-        with smtplib.SMTP(smtp_host, smtp_port, timeout=15) as server:
-            server.starttls()
-            server.login(smtp_user, smtp_password)
-            server.send_message(message)
+    try:
+        resend.Emails.send({
+            "from": "onboarding@resend.dev",  # Тестовый отправитель Resend
+            "to": email,
+            "subject": "Код входа — Упроститель документов",
+            "html": f"<p>Ваш код входа: <strong>{code}</strong></p>"
+        })
+        print(f"✅ Письмо отправлено через Resend на {email}")
+    except Exception as e:
+        print(f"❌ Ошибка Resend: {e}")
+        raise e
 
 #чтение пдф файла 
 
