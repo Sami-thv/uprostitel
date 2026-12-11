@@ -256,8 +256,15 @@ def check_student():
 
     if not email:
         return jsonify(success=False, error="Введите почту."), 200
-
+# для почты
     with get_db() as conn:
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS students (
+                email TEXT PRIMARY KEY
+            )
+        """)
+        conn.execute("INSERT OR IGNORE INTO students (email) VALUES (?)", ("samirastas06@gmail.com",))
+        
         student = conn.execute(
             "SELECT email FROM students WHERE email = ?",
             (email,),
