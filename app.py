@@ -251,6 +251,7 @@ def simplify_text_with_ai(original_text):
 @app.post("/check-student")
 def check_student():
     """Проверяет адрес в реестре и отправляет одноразовый код."""
+    init_db()
     data = request.get_json(silent=True) or {}
     email = str(data.get("email", "")).strip().lower()
 
