@@ -129,29 +129,24 @@ def hash_code(email, code):
 
 
 def send_login_code(email, code):
-    """Отправляет код через HTTP API Resend (работает на Render Free)."""
-    
-    # Для локальной разработки
     if os.getenv("OTP_DEV_PRINT", "0") == "1":
         print(f"🔐 Код входа для {email}: {code}")
         return
 
     api_key = os.getenv("RESEND_API_KEY")
     if not api_key:
-        raise RuntimeError("Не задан RESEND_API_KEY. Добавьте его в Environment на Render.")
+        raise RuntimeError("Не задан RESEND_API_KEY")
 
     resend.api_key = api_key
-
     try:
         resend.Emails.send({
-            "from": "onboarding@resend.dev",  # Тестовый отправитель Resend
+            "from": "onboarding@resend.dev",
             "to": email,
-            "subject": "Код входа — Упроститель документов",
-            "html": f"<p>Ваш код входа: <strong>{code}</strong></p>"
+            "subject": "Код входа",
+            "html": f"<p>Ваш код: <strong>{code}</strong></p>"
         })
-        print(f"✅ Письмо отправлено через Resend на {email}")
     except Exception as e:
-        print(f"❌ Ошибка Resend: {e}")
+        print(f"Ошибка Resend: {e}")
         raise e
 
 #чтение пдф файла 
