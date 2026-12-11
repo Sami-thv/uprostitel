@@ -453,9 +453,6 @@ def logout():
     session.clear()
     return jsonify(success=True), 200
 
+init_db
 if __name__ == "__main__":
-    # Создаём базу и тестовые записи при запуске сервера.
-    init_db()
-
-    # debug=True предназначен только для локальной разработки.
     app.run(host="localhost", port=5000, debug=True)
