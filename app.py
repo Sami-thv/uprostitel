@@ -14,6 +14,7 @@ from dotenv import load_dotenv
 from contextlib import contextmanager
 from email.message import EmailMessage
 from pathlib import Path
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 from flask import Flask, jsonify, request, session, send_from_directory
 from flask_cors import CORS
@@ -35,7 +36,12 @@ app.config.update(
     SESSION_COOKIE_SAMESITE="Lax",
     # Для production на HTTPS установите SESSION_COOKIE_SECURE=1.
     SESSION_COOKIE_SECURE=os.getenv("SESSION_COOKIE_SECURE", "0") == "1",
+    
 )
+app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
+# Важно для работы сессий на Render (HTTPS)
+app.config['SESSION_COOKIE_SECURE'] = True
+app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
 
 # Разрешаем запросы с локального XAMPP. При необходимости добавьте адрес
 # вашего фронтенда в FRONTEND_ORIGINS, разделяя адреса запятыми.
