@@ -188,14 +188,14 @@
           const formData = new FormData();
           formData.append('file', file);
           
-          response = await fetch("http://localhost:5000/simplify", {
+          response = await fetch("/simplify", {
             method: "POST",
             body: formData, 
             credentials: "include"
           });
         } else {
           // Если введен текст — отправляем JSON
-          response = await fetch("http://localhost:5000/simplify", {
+          response = await fetch("/simplify", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ text: text, mode: mode }),
@@ -284,7 +284,7 @@
 document.addEventListener("DOMContentLoaded", async () => {
   try {
     const response = await fetch(
-      "http://localhost:5000/me",
+      "/me",
       { credentials: "include" }
     );
 
