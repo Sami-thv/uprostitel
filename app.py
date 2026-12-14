@@ -153,7 +153,27 @@ def send_login_code(email, code):
             "from": "onboarding@resend.dev",  # Тестовый отправитель Resend
             "to": email,
             "subject": "Код входа — Упроститель документов",
-            "html": f"<p>Ваш код входа: <strong>{code}</strong></p>"
+            "html": f"""
+<div style="font-family: Arial, sans-serif; max-width: 500px; margin: 0 auto; border: 1px solid #e5e6ef; border-radius: 10px; overflow: hidden;">
+    <div style="background-color: #838BCC; color: white; padding: 20px; text-align: center;">
+        <h2 style="margin: 0; font-size: 20px;">Упроститель документов</h2>
+    </div>
+    <div style="padding: 30px; background-color: #ffffff; color: #292B46;">
+        <p style="font-size: 16px; margin-top: 0;">Здравствуйте!</p>
+        <p style="font-size: 15px; color: #696B83;">Вы запросили код для входа в сервис «Упроститель». Ваш одноразовый код:</p>
+        <div style="text-align: center; margin: 25px 0;">
+            <span style="display: inline-block; background-color: #F8F9FA; border: 1px dashed #838BCC; border-radius: 8px; padding: 15px 30px; font-size: 28px; font-weight: bold; letter-spacing: 5px; color: #292B46;">
+                {code}
+            </span>
+        </div>
+        <p style="font-size: 14px; color: #696B83;">Код действует {CODE_LIFETIME_SECONDS // 60} минут. Никому его не сообщайте.</p>
+        <p style="font-size: 14px; color: #696B83; margin-bottom: 0;">Если вы не запрашивали код, просто проигнорируйте это письмо.</p>
+    </div>
+    <div style="background-color: #F8F9FA; padding: 15px; text-align: center; font-size: 12px; color: #9294A5;">
+        Это автоматическое письмо от сервиса «Упроститель». Отвечать на него не нужно.
+    </div>
+</div>
+"""
         })
         print(f"✅ Письмо отправлено через Resend на {email}")
     except Exception as e:
