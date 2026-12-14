@@ -392,7 +392,7 @@ def verify_code():
 @app.route("/")
 def index():
     """Отдает главную страницу (вход)."""
-    return send_from_directory(BASE_DIR, "in_reg.html")
+    return send_from_directory(BASE_DIR, "in_glavny_str.html")
 
 @app.route("/<path:filename>")
 def serve_static(filename):
