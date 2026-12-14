@@ -399,6 +399,31 @@ def serve_static(filename):
     """Отдает все остальные файлы (стили, скрипты, страницы)."""
     return send_from_directory(BASE_DIR, filename)
 
+#маршрут для вывода текста в окно ввода 
+@app.post("/extract-text")
+def extract_text():
+    """Извлекает текст из загруженного файла для отображения в поле ввода."""
+    if 'file' not in request.files:
+        return jsonify(success=False, error="Файл не передан"), 400
+    
+    file = request.files['file']
+    if file.filename == '':
+        return jsonify(success=False, error="Файл не выбран"), 400
+
+    file_bytes = file.read()
+    filename_lower = file.filename.lower()
+    text = ""
+
+    if filename_lower.endswith('.docx'):
+        text = extract_text_from_docx(file_bytes) or ""
+    elif filename_lower.endswith('.pdf'):
+        text = extract_text_from_pdf(file_bytes) or ""
+    elif filename_lower.endswith('.txt'):
+        text = file_bytes.decode('utf-8', errors='ignore')
+    else:
+        return jsonify(success=False, error="Неподдерживаемый формат"), 400
+
+    return jsonify(success=True, text=text), 200
 #маршрут
 @app.post("/simplify")
 def simplify():

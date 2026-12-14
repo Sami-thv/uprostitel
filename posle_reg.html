@@ -218,20 +218,34 @@
       }
     });
 
-    fileInput.addEventListener("change", () => {
-      const file = fileInput.files[0];
-      if (!file) return;
+  fileInput.addEventListener("change", async () => {
+    const file = fileInput.files[0];
+    if (!file) return;
 
-      fileName.textContent = file.name;
+    fileName.textContent = file.name;
 
-      if (file.name.toLowerCase().endsWith(".txt")) {
-        const reader = new FileReader();
-        reader.onload = () => {
-          sourceText.value = String(reader.result || "");
-        };
-        reader.readAsText(file);
-      }
-    });
+    // Отправляем файл на сервер для извлечения текста
+    const formData = new FormData();
+    formData.append('file', file);
+
+    try {
+        const response = await fetch("/extract-text", {
+            method: "POST",
+            body: formData
+        });
+        const data = await response.json();
+        
+        if (data.success && data.text) {
+            sourceText.value = data.text; // Вставляем текст в поле ввода
+        } else {
+            sourceText.value = ""; // Очищаем, если не удалось
+            alert("Не удалось извлечь текст из файла: " + (data.error || ""));
+        }
+    } catch (error) {
+        console.error(error);
+        alert("Ошибка при чтении файла");
+    }
+});
 
     ["dragenter", "dragover"].forEach(eventName => {
       dropzone.addEventListener(eventName, event => {
